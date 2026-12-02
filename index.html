@@ -187,7 +187,19 @@ const digNo=()=>Math.max(1,Math.round((new Date(today()+'T12:00')-new Date('2026
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
 const show=(id,on)=>$(id).classList.toggle('hide',!on);
-const lookup=(p,raw)=>p.map[n(raw)]||null;
+// ---- forgiving answer matching: exact, no-spaces, extra words, small typos ----
+function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let prev=Array.from({length:b.length+1},(_,j)=>j);
+  for(let i=1;i<=a.length;i++){const cur=[i];let best=i;for(let j=1;j<=b.length;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));if(cur[j]<best)best=cur[j]}if(best>max)return max+1;prev=cur}return prev[b.length]}
+const FILLER=new Set(['a','an','the','some','my','your','of','type','kind','sort','breed','game','film','movie','song','country','city','town','flavour','flavor','one','called']);
+function lookup(p,raw){const v=n(raw);if(!v)return null;if(p.map[v])return p.map[v];
+  if(!p.ns){p.ns={};for(const k in p.map)p.ns[k.replace(/ /g,'')]=p.map[k]}
+  const ns=v.replace(/ /g,'');if(p.ns[ns])return p.ns[ns];
+  const w=v.split(' ');
+  if(w.length>1){const core=w.filter(x=>!FILLER.has(x)).map(x=>n(x)).join(' ');if(core&&p.map[core])return p.map[core];
+    for(let i=0;i<w.length;i++){const sub=w.slice(0,i).concat(w.slice(i+1)).join(' ');if(p.map[sub])return p.map[sub]}}
+  if(ns.length<4)return null;const max=ns.length>=8?2:1;let best=null,bd=max+1;
+  for(const k in p.ns){const d=lev(ns,k,max);if(d<bd){bd=d;best=p.ns[k];if(d===0)break}}
+  return bd<=max?best:null}
 
 // ===================== SOUND =====================
 let ac=null,muted=!!store.get('dd-muted');
@@ -233,10 +245,16 @@ function startTimer(dl,total){stopTimer();deadline=dl;
   tick();timer=setInterval(tick,100)}
 function stopTimer(){if(timer){clearInterval(timer);timer=null}}
 function timeUp(){if(S.mode==='frenzy'){if(S.phase==='prompt'||S.phase==='fall'){fall=null;show('cap',false);return endSolo()}return}submitAnswer(null)}
+let lastRejected='',lastRejectedQ=-1;
 function bad(m){setErr(m);const b=$('bar');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}
 $('f').addEventListener('submit',e=>{e.preventDefault();if(S.phase!=='prompt'&&!(S.mode==='frenzy'&&S.phase==='fall'))return;
   const raw=$('ans').value,p=P_();if(!n(raw))return bad('Type something first.');
-  const o=lookup(p,raw);if(!o)return bad(`“${raw.trim()}” isn't on our list. Try another!`);
+  let o=lookup(p,raw);
+  if(!o){const clean=raw.trim().toLowerCase().replace(/\s+/g,' ').slice(0,30);
+    if(!/[a-z]/i.test(clean)||clean.length<2)return bad('That doesn’t look like an answer. Try another!');
+    if(lastRejected===n(raw)&&lastRejectedQ===S.prompts[S.i]){o={name:clean,tier:1,unlisted:true};lastRejected=''}
+    else{lastRejected=n(raw);lastRejectedQ=S.prompts[S.i];return bad(`“${raw.trim()}” isn't on our list. Tap DIG again to use it anyway (counts as CLAY), or try another.`)}}
+  lastRejected='';
   if(S.mode==='frenzy'){if(S.used[o.name])return bad(`Already dug ${o.name}!`);return frenzyHit(o)}
   stopTimer();submitAnswer(o)});
 function frenzyHit(o){S.used[o.name]=1;const from=S.depth;S.depth+=T[o.tier].b;S.score+=T[o.tier].p;S.picks.push({q:P_().q,ans:o.name,tier:o.tier});
@@ -253,10 +271,11 @@ function dig(from,to,o,done){$('cap').textContent='“'+o.name.toUpperCase()+'�
 function showReveal(o){S.phase='reveal';fall=null;show('cap',false);screen('reveal');hud();
   drawIcon($('rv-c'),o?o.tier:-1);
   const over=S.mode==='survival'&&(!o||o.tier===0);
-  const t=o?T[o.tier]:{n:"TIME'S UP",c:"#ff6fae",f:"The drill stalled. No metres this time."};
+  let t=o?T[o.tier]:{n:"TIME'S UP",c:"#ff6fae",f:"The drill stalled. No metres this time."};
   $('rv-t').textContent=t.n;$('rv-t').style.color=t.c;$('rv-a').textContent=o?'“'+cap1(o.name)+'”':'';
   $('rv-p').innerHTML=o?`<em>+${t.p} PTS</em> · down to ${fm(M(S.depth))}`:'+0 PTS';
   const rare=P_().list.filter(x=>x.tier===4&&(!o||x.name!==o.name)).slice(0,3).map(x=>x.name);
+  if(o&&o.unlisted)t={...t,f:'Not on our list, so it counts as clay.'};
   $('rv-f').textContent=(over?(o?'Too common! Your drill snapped. ':'Out of time. Your drill snapped. '):t.f+' ')+(rare.length&&(!o||o.tier<4)?'Deepest answers: '+rare.join(', ')+'.':'');
   S.over=over;$('nextb').textContent=over||(S.mode!=='survival'&&S.i===S.prompts.length-1)?'SEE RESULTS':'DIG ▼';
   if(o)snd('tier',o.tier);setTimeout(()=>$('nextb').focus({preventScroll:true}),60)}
@@ -327,7 +346,7 @@ const NET=(()=>{
   function onGuest(c,d){if(!d||!st)return;
     if(d.t==='hello'){conns[c.peer]=c;const nm=String(d.name||'Player').slice(0,14);if(!st.players.find(p=>p.id===c.peer))st.players.push({id:c.peer,name:nm,picks:[]});broadcast()}
     else if(d.t==='ans'&&st.ph==='q'&&d.i===st.i){const pl=st.players.find(p=>p.id===c.peer);if(pl&&pl.picks[st.i]===undefined){pl.picks[st.i]=valid(d.a,st.ps[st.i]);broadcast()}}}
-  function valid(a,pi){if(!Array.isArray(a))return null;const o=lookup(P[pi],a[0]);return o?[o.name,o.tier]:null}
+  function valid(a,pi){if(!Array.isArray(a)||typeof a[0]!=='string')return null;if(a[2]===1)return[a[0].trim().toLowerCase().slice(0,30),1,1];const o=lookup(P[pi],a[0]);return o?[o.name,o.tier]:[a[0].trim().toLowerCase().slice(0,30),1,1]}
   function broadcast(){if(!st)return;const msg={t:'st',id:st.id||0,code:st.code,mode:st.mode,ph:st.ph,i:st.i,ps:st.ps,left:st.ph==='q'?Math.max(0,qDl-Date.now()):0,
       players:st.players.map(p=>({id:p.id,name:p.name,picks:Array.from({length:p.picks.length},(_,k)=>p.picks[k]===undefined?'-':p.picks[k])}))};
     Object.values(conns).forEach(c=>{try{c.open&&c.send(msg)}catch(e){}});onState(msg)}
@@ -361,7 +380,7 @@ const NET=(()=>{
     if(v.ph==='rv'){stopTimer();fall=null;show('cap',false);return reveal(v)}
     if(v.ph==='end'){stopTimer();return end(v)}}
   function refresh(v){if(v.ph==='lobby')return lobby(v);if(v.ph==='q'&&S.phase==='waiting')return waiting(v);if(v.ph==='rv')return reveal(v,true);if(v.ph==='end')return end(v,true)}
-  function answer(o){const from=myTotals().depth;const a=o?[o.name,o.tier]:null;
+  function answer(o){const from=myTotals().depth;const a=o?(o.unlisted?[o.name,1,1]:[o.name,o.tier]):null;
     if(host){const me=st.players.find(p=>p.id==='host');if(me&&me.picks[st.i]===undefined)me.picks[st.i]=a;}else if(hostConn)hostConn.send({t:'ans',i:S.i,a});
     myPicks[S.i]=a;
     if(!o||mode==='hive'){waiting(st);if(host)broadcast();return}
@@ -457,6 +476,7 @@ $('b-daily').onclick=()=>{snd('dig');begin('daily')};$('b-free').onclick=()=>{sn
 $('b-survival').onclick=()=>{snd('dig');begin('survival')};$('b-frenzy').onclick=()=>{snd('dig');begin('frenzy')};
 $('b-online').onclick=()=>NET.menu();$('b-lb').onclick=()=>LB.view('today');
 $('b-how').onclick=()=>{sheet(`<h3>HOW TO PLAY</h3><div class="how"><p>You get a prompt like “Name a fruit”. Type an answer before the timer runs out.</p>
+<p>Spelling doesn't have to be perfect. If your answer isn't on our list, tap <b>DIG</b> again to use it anyway. It counts as clay.</p>
 <p>Obvious answers are <b style="color:#b07a4a">TOPSOIL</b> and barely dig. Rarer ones hit <b style="color:#e08a55">CLAY</b>, <b style="color:#d4c2cc">GRANITE</b>, <b style="color:#b48cff">GEODE</b> or <b>GEMSTONE</b> and drill way down. A perfect daily dig reaches 12,262 m, the deepest hole ever dug.</p>
 <h4>SOLO</h4><p><b>Daily Dig:</b> 7 prompts, the same for everyone today. Share your score in the chat.<br><b>Survival:</b> keep going as long as you can. One topsoil answer or a timeout and your drill snaps.<br><b>Frenzy:</b> one prompt, 45 seconds, type as many answers as you can.<br><b>Unlimited:</b> 7 random prompts, as often as you like.</p>
 <h4>WITH FAMILY</h4><p>Make a room, send the link, and everyone plays on their own phone.<br><b>Classic:</b> rarest answers win. Same answer as someone? You both drop a tier.<br><b>Hive Mind:</b> the opposite. Score for every person who said the same as you.<br><b>Blitz:</b> 10 prompts, 12 seconds each.</p></div><div class="btns"><button class="pink" id="ok">GOT IT</button></div>`);$('ok').onclick=()=>show('sheet',false)};
