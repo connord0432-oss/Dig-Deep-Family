@@ -1,13 +1,13 @@
 {
- "name": "Dig Deep",
- "short_name": "Dig Deep",
- "description": "The daily word game where rarer answers dig deeper.",
+ "name": "Blast Off!",
+ "short_name": "Blast Off",
+ "description": "The daily family word game where rarer answers fly further.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#0c0907",
- "theme_color": "#0c0907",
+ "background_color": "#2ec4f1",
+ "theme_color": "#2ec4f1",
  "icons": [
   {
    "src": "icon-192.png",
