@@ -8,6 +8,13 @@
 <meta property="og:title" content="Dig Deep">
 <meta property="og:description" content="7 prompts. 25 seconds each. Rarer answers dig deeper. Can you reach 12,262 m?">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%236b4429'/%3E%3Crect width='16' height='4' fill='%235aa83a'/%3E%3Crect x='6' y='4' width='4' height='12' fill='%23140f0b'/%3E%3Crect x='6' y='11' width='4' height='3' fill='%23ff6fae'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0c0907">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dig Deep">
+<meta property="og:image" content="icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
 <style>
@@ -303,12 +310,14 @@ function endSolo(){S.phase='end';stopTimer();screen('play');show('panel',false);
   ${S.mode==='frenzy'?`<p class="note">${esc(P_().q)}</p>`:''}
   <div class="pips">${S.picks.slice(0,30).map(k=>`<i style="background:${k.tier<0?'#222':T[k.tier].c}"></i>`).join('')}</div>
   <ul class="list">${rows.join('')||'<li><span>No answers this time.</span><span></span></li>'}</ul>
-  <div class="btns"><button class="pink" id="cp">COPY RESULT</button><button class="alt" id="again">${S.mode==='daily'?'PLAY UNLIMITED':'PLAY AGAIN'}</button><button class="alt" id="home">MENU</button>${LB.on()?'<button class="alt" id="lbo">LEADERBOARD</button>':''}</div><div id="shr"></div><div id="lbbox"></div>`);
-  $('cp').onclick=()=>copy(share);$('again').onclick=()=>begin(S.mode==='daily'?'free':S.mode);$('home').onclick=titleScreen;if($('lbo'))$('lbo').onclick=()=>LB.view(S.mode==='daily'?'today':S.mode==='free'?'week':S.mode);
+  <div class="btns"><button class="pink" id="cp">${canShare()?'SHARE RESULT':'COPY RESULT'}</button><button class="alt" id="again">${S.mode==='daily'?'PLAY UNLIMITED':'PLAY AGAIN'}</button><button class="alt" id="home">MENU</button>${LB.on()?'<button class="alt" id="lbo">LEADERBOARD</button>':''}</div><div id="shr"></div><div id="lbbox"></div>`);
+  $('cp').onclick=()=>shareText(share);$('again').onclick=()=>begin(S.mode==='daily'?'free':S.mode);$('home').onclick=titleScreen;if($('lbo'))$('lbo').onclick=()=>LB.view(S.mode==='daily'?'today':S.mode==='free'?'week':S.mode);
   if(S.mode==='daily'&&!S.loaded&&!store.get('dd-posted-'+today()))LB.submitDaily($('lbbox'));
   else if(S.mode==='daily'&&!store.get('dd-posted-'+today())&&S.picks.length===7)LB.submitDaily($('lbbox'));
   if(newBest)LB.submitBest(S.mode,m,$('lbbox'))}
 function nearFact(m){let f="still in the garden";FACTS.forEach(([fd,t])=>{if(m>=fd)f="past the "+t.replace(/^(the|bottom of the) /,'').replace(/, about 4 km/,'')});return f}
+const canShare=()=>!!navigator.share&&matchMedia('(pointer:coarse)').matches;
+async function shareText(txt){if(canShare()){try{await navigator.share({text:txt});return}catch(e){if(e&&e.name==='AbortError')return}}copy(txt)}
 async function copy(txt){try{await navigator.clipboard.writeText(txt);$('shr').innerHTML='<p class="note">Copied! Paste it in the group chat.</p>'}catch(e){$('shr').innerHTML=`<textarea readonly>${esc(txt)}</textarea>`;$('shr').querySelector('textarea').select()}}
 
 // ---- keep the screen awake during games (phones) ----
@@ -420,15 +429,18 @@ const NET=(()=>{
     sheet(`<div class="tag">PROMPT ${v.i+1} OF ${v.ps.length}</div><h3>${mine?'LOCKED IN':'TIME’S UP'}</h3>
     <p class="how" style="text-align:center">${mine?'You said <b>'+esc(cap1(mine[0]))+'</b>. ':''}${left.length?'Waiting for '+left.map(x=>esc(x.name)).join(', ')+'…':'Everyone’s in!'}</p>`)}
   function rosterHTML(v){return `<ul class="list">${decode(v).map(x=>`<li class="${x.me?'me':''}"><span>${esc(x.name)}${x.me?' (you)':''}</span><span class="sk" style="font-size:11px;color:var(--dim)">${x.id==='host'?'HOST':x.away?'RECONNECTING…':'READY'}</span></li>`).join('')}</ul>`}
+  let qrShown=false;
+  function showQR(link){qrShown=true;const box=$('qr');if(!box)return;const draw=()=>{box.innerHTML='';box.style.background='#fff';box.style.padding='10px';box.style.width='fit-content';box.style.margin='10px auto 0';try{new QRCode(box,{text:link,width:180,height:180,correctLevel:QRCode.CorrectLevel.M})}catch(e){box.textContent='QR code unavailable'}if($('qrb'))$('qrb').classList.add('hide')};
+    if(window.QRCode)return draw();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=draw;s.onerror=()=>{box.textContent='Couldn’t load the QR code.'};document.head.appendChild(s)}
   function lobby(v){const pl=decode(v),link=location.origin+location.pathname+'#'+v.code;
     sheet(`<div class="tag">ROOM CODE</div><div class="code">${esc(v.code)}</div>
     <p class="how" style="text-align:center">Send this link to the family chat. Keep this screen open while people join.</p>
-    <div class="btns" style="margin-top:4px"><button class="alt" id="inv">COPY INVITE LINK</button></div><div id="shr"></div>
+    <div class="btns" style="margin-top:4px"><button class="alt" id="inv">${canShare()?'SHARE INVITE':'COPY INVITE LINK'}</button>${host?'<button class="alt" id="qrb">SHOW QR CODE</button>':''}</div><div id="qr" style="display:flex;justify-content:center;margin-top:10px"></div><div id="shr"></div>
     <div class="tag" style="margin-top:14px">GAME MODE</div>
     ${host?`<div class="mpick">${Object.entries(PARTY).map(([k,m])=>`<button class="alt ${k===mode?'sel':''}" data-m="${k}">${m.name}<span>${m.desc}</span></button>`).join('')}</div>`:`<p class="how" style="text-align:center"><b>${PARTY[v.mode].name}</b>: ${esc(PARTY[v.mode].desc)}</p>`}
     <div class="tag" style="margin-top:12px">${pl.length} DIGGER${pl.length===1?'':'S'} HERE</div>${rosterHTML(v)}
     <div class="btns">${host?'<button class="pink" id="st">START GAME ▼</button>':'<span class="note">Waiting for the host to start…</span>'}<button class="alt" id="lv">LEAVE</button></div>`);
-    $('inv').onclick=()=>copy(`⛏ Come play Dig Deep with me! Room ${v.code}\n${link}`);
+    $('inv').onclick=()=>shareText(`⛏ Come play Dig Deep with me! Room ${v.code}\n${link}`);if($('qrb'))$('qrb').onclick=()=>showQR(link);if(qrShown)showQR(link);
     if(host){$('st').onclick=hostStart;document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;st.mode=mode;broadcast()})}
     $('lv').onclick=titleScreen}
   function reveal(v,soft){S.phase='reveal';screen('play');show('panel',false);show('bar',false);
@@ -449,8 +461,8 @@ const NET=(()=>{
     const share=`⛏ Dig Deep · ${PARTY[v.mode].name.toLowerCase()} · room ${v.code}\n`+pl.map((x,k)=>`${['🥇','🥈','🥉'][k]||(k+1)+'.'} ${x.name} ${x.score} pts ${x.res.map(ic).join('')}`).join('\n')+`\n${location.href.split('#')[0]}`;
     sheet(`<div class="tag">${PARTY[v.mode].name} · GAME OVER</div><h3>${w?esc(w.name.toUpperCase())+' WINS!':'GAME OVER'}</h3>${w?`<div class="yy">${w.score} PTS</div><div class="sk" style="font-size:12px">${fm(M(w.depth))} DOWN</div>`:''}
     <ul class="list">${pl.map((x,k)=>`<li class="${x.me?'me':''}"><span>${k+1}. ${esc(x.name)} <span style="color:var(--dim)">${x.res.map(ic).join('')}</span></span><span>${x.score} pts</span></li>`).join('')}</ul>
-    <div class="btns">${host?'<button class="pink" id="re">PLAY AGAIN</button><button class="alt" id="lb">CHANGE MODE</button>':'<span class="note">The host can start another game.</span>'}<button class="alt" id="cp">COPY RESULTS</button><button class="alt" id="lv">LEAVE</button></div><div id="shr"></div>`);
-    if(host){$('re').onclick=hostStart;$('lb').onclick=()=>setPh({ph:'lobby'});if(w&&w.score>0)LB.addWin(w.name,v.id)}$('cp').onclick=()=>copy(share);$('lv').onclick=titleScreen}
+    <div class="btns">${host?'<button class="pink" id="re">PLAY AGAIN</button><button class="alt" id="lb">CHANGE MODE</button>':'<span class="note">The host can start another game.</span>'}<button class="alt" id="cp">${canShare()?'SHARE RESULTS':'COPY RESULTS'}</button><button class="alt" id="lv">LEAVE</button></div><div id="shr"></div>`);
+    if(host){$('re').onclick=hostStart;$('lb').onclick=()=>setPh({ph:'lobby'});if(w&&w.score>0)LB.addWin(w.name,v.id)}$('cp').onclick=()=>shareText(share);$('lv').onclick=titleScreen}
   return{menu,leave,answer,myTotals,get mode(){return mode}};
 })();
 
