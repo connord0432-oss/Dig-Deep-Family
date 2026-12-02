@@ -30,7 +30,7 @@ button.sel{border-color:var(--pink);background:#33141f}
 .box b{font:400 30px VT323,monospace;color:var(--dia);white-space:nowrap}#score{color:var(--pink)}
 .prog{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;max-width:40vw}.prog i{width:14px;height:14px;background:#1a1410;border:2px solid #000}.prog i.on{background:var(--pink)}.prog i.done{background:#e8c24a}
 #pl{display:block;text-align:center;font:700 9px Silkscreen,monospace;letter-spacing:.2em;color:var(--ink);margin-top:4px;text-shadow:0 1px 2px #000}
-#mute{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 68px);right:max(3vw,10px);min-height:40px;padding:6px 10px;font-size:11px;z-index:5}
+#mute{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 68px);right:max(3vw,10px);min-height:40px;padding:6px 10px;font-size:11px;z-index:3}
 body.t #mute{top:max(10px,env(safe-area-inset-top))}
 .layer{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;pointer-events:none}
 .layer>*{pointer-events:auto}
@@ -59,6 +59,7 @@ h1{font:700 clamp(44px,11vw,104px)/1 Silkscreen,monospace;margin:0;color:#fff;te
 .bar input::placeholder{color:#7b7062}
 #err{position:fixed;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 72px);left:50%;transform:translateX(-50%);width:min(560px,92vw);text-align:center;color:#ff8a7a;text-shadow:0 1px 3px #000,0 0 8px #000;font-size:22px;min-height:26px}
 #err.ok{color:var(--dia)}
+#net{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 70px);left:50%;transform:translateX(-50%);background:#33141f;border:2px solid var(--pink);padding:6px 14px;font:700 12px Silkscreen,monospace;letter-spacing:.1em;z-index:6;animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{opacity:.55}}
 .shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(calc(-50% - 6px))}75%{transform:translateX(calc(-50% + 6px))}}
 #cap{position:fixed;left:50%;transform:translate(-50%,-100%);background:var(--panel);border:3px solid var(--edge);padding:4px 14px;font:700 clamp(14px,2.6vw,20px) Silkscreen,monospace;white-space:nowrap;box-shadow:0 0 22px rgba(93,232,214,.5);pointer-events:none}
 #reveal{justify-content:center;text-align:center;padding-bottom:70px}
@@ -77,9 +78,9 @@ canvas.ic.sm{width:72px;height:72px}
 .code{font:700 clamp(44px,12vw,72px) Silkscreen,monospace;letter-spacing:.2em;color:var(--dia);margin:6px 0}
 .pips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:12px 0}.pips i{width:26px;height:26px;border:3px solid #000}
 .list{list-style:none;padding:0;margin:12px 0;text-align:left;display:grid;gap:4px}
-.list li{display:flex;justify-content:space-between;gap:12px;background:rgba(255,255,255,.05);padding:6px 10px;font-size:20px}
+.list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;background:rgba(255,255,255,.05);padding:6px 10px;font-size:20px}
 .list li.me{outline:2px solid var(--dia)}
-.list li span:last-child{white-space:nowrap;text-align:right}
+.list li span:last-child{white-space:nowrap;text-align:right;margin-left:auto}
 .list .sh{font:700 9px Silkscreen;letter-spacing:.1em;color:#ffb347;margin-left:6px}
 .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .fld{display:grid;gap:6px;text-align:left;margin:10px 0}.fld label{font:700 11px Silkscreen;letter-spacing:.15em;color:var(--dim)}
@@ -128,6 +129,7 @@ textarea{width:100%;min-height:90px;font:18px VT323;background:#000;color:#fff;m
   </div>
 </div>
 <div id="cap" class="hide"></div>
+<div id="net" class="hide" role="status"></div>
 
 <div class="layer hide" id="reveal" aria-live="polite">
   <div class="rbox"><canvas class="ic" id="rv-c" width="16" height="16"></canvas>
@@ -157,7 +159,7 @@ const T=[
 const EMO=["🟫","🟧","⬜","🟪","💎"],MAXD=126,DEEPEST=12262;
 const SOLO={daily:{n:7,time:25,name:'DAILY DIG'},free:{n:7,time:25,name:'UNLIMITED'},survival:{n:0,time:20,name:'SURVIVAL'},frenzy:{n:1,time:45,name:'FRENZY'}};
 const PARTY={classic:{n:7,time:25,name:'CLASSIC',desc:'Rare answers dig deepest. Same answer as someone else? You both drop a tier.'},
-  hive:{n:7,time:20,name:'HIVE MIND',desc:'Think alike! Score for every person who gives the same answer as you.'},
+  hive:{n:7,time:20,name:'HIVE MIND',desc:'Think like the family! +50 for every person who says the same as you, plus a bonus for popular answers.'},
   blitz:{n:10,time:12,name:'BLITZ',desc:'10 prompts, 12 seconds each. Classic scoring, no time to think.'}};
 const M=r=>Math.round(DEEPEST*Math.pow(Math.max(0,r)/MAXD,1.8));
 const R_=m=>MAXD*Math.pow(m/DEEPEST,1/1.8);
@@ -183,6 +185,10 @@ function freshOrder(){const s=seenList(),age={};s.forEach((q,k)=>age[q]=k);const
   return sh.filter(i=>!(P[i].q in age)).concat(sh.filter(i=>P[i].q in age).sort((a,b)=>age[P[a].q]-age[P[b].q]))}
 const fresh=k=>freshOrder().slice(0,k);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function yesterday(){const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function bumpStreak(){const s=store.get('dd-streak')||{};if(s.last===today())return s.n||1;const n_=s.last===yesterday()?(s.n||0)+1:1;store.set('dd-streak',{last:today(),n:n_,best:Math.max(n_,s.best||0)});return n_}
+function streakNow(){const s=store.get('dd-streak')||{};return(s.last===today()||s.last===yesterday())?(s.n||0):0}
+function untilTomorrow(){const d=new Date(),m=new Date(d);m.setHours(24,0,0,0);const mins=Math.max(1,Math.round((m-d)/6e4));return Math.floor(mins/60)+'h '+(mins%60)+'m'}
 const digNo=()=>Math.max(1,Math.round((new Date(today()+'T12:00')-new Date('2026-12-02T12:00'))/864e5)+1);
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -195,11 +201,11 @@ function lookup(p,raw){const v=n(raw);if(!v)return null;if(p.map[v])return p.map
   if(!p.ns){p.ns={};for(const k in p.map)p.ns[k.replace(/ /g,'')]=p.map[k]}
   const ns=v.replace(/ /g,'');if(p.ns[ns])return p.ns[ns];
   const w=v.split(' ');
-  if(w.length>1){const core=w.filter(x=>!FILLER.has(x)).map(x=>n(x)).join(' ');if(core&&p.map[core])return p.map[core];
-    for(let i=0;i<w.length;i++){const sub=w.slice(0,i).concat(w.slice(i+1)).join(' ');if(p.map[sub])return p.map[sub]}}
-  if(ns.length<4)return null;const max=ns.length>=8?2:1;let best=null,bd=max+1;
-  for(const k in p.ns){const d=lev(ns,k,max);if(d<bd){bd=d;best=p.ns[k];if(d===0)break}}
-  return bd<=max?best:null}
+  if(w.length>1){const core=w.filter(x=>!FILLER.has(x)).map(x=>n(x)).join(' ');if(core&&p.map[core])return p.map[core]}
+  const fz=s=>{if(s.length<4)return null;const max=s.length>=8?2:1;let best=null,bd=max+1;for(const k in p.ns){const d=lev(s,k,max);if(d<bd){bd=d;best=p.ns[k];if(d===0)break}}return bd<=max?best:null};
+  const f1=fz(ns);if(f1)return f1;
+  if(w.length>1){for(let i=0;i<w.length;i++){const sub=w.slice(0,i).concat(w.slice(i+1)).join(' ');if(p.map[sub])return p.map[sub]}}
+  return null}
 
 // ===================== SOUND =====================
 let ac=null,muted=!!store.get('dd-muted');
@@ -222,11 +228,11 @@ function hud(score){$('score').textContent=score!=null?score:S.score;
   $('pl').textContent=S.phase==='end'?'DIG COMPLETE':S.mode==='frenzy'?'FRENZY':S.mode==='survival'?`SURVIVAL · PROMPT ${S.i+1}`:`PROMPT ${S.i+1} OF ${S.prompts.length}`}
 function sheet(h){const s=$('sheet');s.innerHTML=h;show('sheet',true);s.scrollTop=0}
 function setErr(m,ok){$('err').textContent=m;$('err').classList.toggle('ok',!!ok)}
-function titleScreen(){NET.leave();S={mode:null,phase:'title',i:0,prompts:[],depth:0,score:0,picks:[]};stopTimer();dug=0;lineFrom=null;others=[];fall=null;screen('title');
-  $('b-daily').textContent=store.get('dd-daily-'+today())?'SEE TODAY’S DIG':'▼ DAILY DIG ▼';$('dign').textContent='DIG #'+digNo()+(store.get('dd-best-survival')?' · SURVIVAL BEST '+fm(store.get('dd-best-survival')):'')}
+function titleScreen(){NET.leave();awake(false);S={mode:null,phase:'title',i:0,prompts:[],depth:0,score:0,picks:[]};stopTimer();dug=0;lineFrom=null;others=[];fall=null;screen('title');
+  $('b-daily').textContent=store.get('dd-daily-'+today())?'SEE TODAY’S DIG':'▼ DAILY DIG ▼';$('dign').textContent='DIG #'+digNo()+(streakNow()>1?' · 🔥 '+streakNow():'')+(store.get('dd-best-survival')?' · SURVIVAL BEST '+fm(store.get('dd-best-survival')):'')}
 
 // ===================== SOLO =====================
-function begin(mode){
+function begin(mode){awake(true);
   S={mode,i:0,phase:'prompt',depth:0,score:0,picks:[],used:{}};
   if(mode==='daily'){S.prompts=dailyPrompts();const saved=store.get('dd-daily-'+today());if(saved){Object.assign(S,saved,{mode,phase:'end',loaded:true});dug=S.depth;return endSolo()}}
   else if(mode==='survival')S.prompts=freshOrder();
@@ -235,7 +241,7 @@ function begin(mode){
   dug=0;cam=0;ask(Date.now()+cfg().time*1000)}
 function ask(dl){S.phase='prompt';screen('play');show('panel',true);show('bar',true);lineFrom=null;hud(S.mode==='online'?NET.myTotals().score:null);
   const c=cfg();$('pn').textContent=S.mode==='frenzy'?'FRENZY · NAME AS MANY AS YOU CAN':S.mode==='online'?`${c.name} · PROMPT ${S.i+1} OF ${S.prompts.length}`:S.mode==='survival'?`SURVIVAL · PROMPT ${S.i+1}`:`PROMPT ${S.i+1} OF ${S.prompts.length}`;
-  $('ph').textContent=S.mode==='online'&&NET.mode==='hive'?'▼ match the others to dig ▼':'▼ rarer answers dig deeper ▼';
+  $('ph').textContent=S.mode==='online'&&NET.mode==='hive'?'▼ say what the others will say ▼':'▼ rarer answers dig deeper ▼';
   $('pq').textContent=P_().q;$('chips').innerHTML='';setErr('');markSeen(S.prompts[S.i]);
   const inp=$('ans');inp.value='';inp.disabled=false;$('digb').disabled=false;inp.placeholder=S.mode==='frenzy'?'keep typing answers…':'type one answer…';
   setTimeout(()=>inp.focus({preventScroll:true}),50);startTimer(dl,c.time)}
@@ -254,7 +260,7 @@ $('f').addEventListener('submit',e=>{e.preventDefault();if(S.phase!=='prompt'&&!
     if(!/[a-z]/i.test(clean)||clean.length<2)return bad('That doesn’t look like an answer. Try another!');
     if(lastRejected===n(raw)&&lastRejectedQ===S.prompts[S.i]){o={name:clean,tier:1,unlisted:true};lastRejected=''}
     else{lastRejected=n(raw);lastRejectedQ=S.prompts[S.i];return bad(`“${raw.trim()}” isn't on our list. Tap DIG again to use it anyway (counts as CLAY), or try another.`)}}
-  lastRejected='';
+  lastRejected='';if(o&&!o.unlisted&&!p.map[n(raw)])o={...o,typed:raw.trim()};
   if(S.mode==='frenzy'){if(S.used[o.name])return bad(`Already dug ${o.name}!`);return frenzyHit(o)}
   stopTimer();submitAnswer(o)});
 function frenzyHit(o){S.used[o.name]=1;const from=S.depth;S.depth+=T[o.tier].b;S.score+=T[o.tier].p;S.picks.push({q:P_().q,ans:o.name,tier:o.tier});
@@ -276,6 +282,7 @@ function showReveal(o){S.phase='reveal';fall=null;show('cap',false);screen('reve
   $('rv-p').innerHTML=o?`<em>+${t.p} PTS</em> · down to ${fm(M(S.depth))}`:'+0 PTS';
   const rare=P_().list.filter(x=>x.tier===4&&(!o||x.name!==o.name)).slice(0,3).map(x=>x.name);
   if(o&&o.unlisted)t={...t,f:'Not on our list, so it counts as clay.'};
+  else if(o&&o.typed)t={...t,f:`We read “${o.typed}” as ${o.name}. `+t.f};
   $('rv-f').textContent=(over?(o?'Too common! Your drill snapped. ':'Out of time. Your drill snapped. '):t.f+' ')+(rare.length&&(!o||o.tier<4)?'Deepest answers: '+rare.join(', ')+'.':'');
   S.over=over;$('nextb').textContent=over||(S.mode!=='survival'&&S.i===S.prompts.length-1)?'SEE RESULTS':'DIG ▼';
   if(o)snd('tier',o.tier);setTimeout(()=>$('nextb').focus({preventScroll:true}),60)}
@@ -285,13 +292,14 @@ $('nextb').onclick=()=>{
 function endSolo(){S.phase='end';stopTimer();screen('play');show('panel',false);show('bar',false);lineFrom=null;setErr('');
   const m=M(S.depth);dug=S.depth;hud();let extra='';
   if(S.mode==='daily')store.set('dd-daily-'+today(),{prompts:S.prompts,depth:S.depth,score:S.score,picks:S.picks,i:S.i});
+  const streak=S.mode==='daily'?(S.loaded?streakNow():bumpStreak()):0;
   const bk='dd-best-'+S.mode;let newBest=false;if(S.mode==='survival'||S.mode==='frenzy'){const best=store.get(bk)||0;if(m>best){store.set(bk,m);extra='NEW PERSONAL BEST!';newBest=m>0}else extra='Best: '+fm(best)}
-  const head=S.mode==='daily'?'DIG #'+digNo()+' · COME BACK TOMORROW':SOLO[S.mode].name+(S.mode==='survival'?' · '+S.picks.filter(k=>k.tier>0).length+' PROMPTS SURVIVED':S.mode==='frenzy'?' · '+S.picks.length+' ANSWERS':'');
+  const head=S.mode==='daily'?'DIG #'+digNo()+' · NEXT DIG IN '+untilTomorrow():SOLO[S.mode].name+(S.mode==='survival'?' · '+S.picks.filter(k=>k.tier>0).length+' PROMPTS SURVIVED':S.mode==='frenzy'?' · '+S.picks.length+' ANSWERS':'');
   const grid=S.picks.map(k=>k.tier<0?'⬛':EMO[k.tier]).join('');
-  const share=`⛏ Dig Deep · ${S.mode==='daily'?'#'+digNo():SOLO[S.mode].name.toLowerCase()}\n${fm(m)} · ${S.score} pts\n${grid}\n${rank(m)}\n${location.href.split('#')[0]}`;
+  const share=`⛏ Dig Deep · ${S.mode==='daily'?'#'+digNo():SOLO[S.mode].name.toLowerCase()}\n${fm(m)} · ${S.score} pts\n${grid}\n${rank(m)}${streak>1?' · 🔥 '+streak+'-day streak':''}\n${location.href.split('#')[0]}`;
   const rows=S.mode==='frenzy'?S.picks.map(k=>`<li><span><b>${esc(cap1(k.ans))}</b></span><span style="color:${T[k.tier].c}">${T[k.tier].n}</span></li>`):S.picks.map(k=>`<li><span>${esc(k.q)}: <b>${esc(k.ans)}</b></span><span style="color:${k.tier<0?'#888':T[k.tier].c}">${k.tier<0?'—':T[k.tier].n}</span></li>`);
   sheet(`<div class="tag">${esc(head)}</div><h3>${rank(m)}</h3><div class="yy">${fm(m)}</div>
-  <div class="sk" style="font-size:13px;color:var(--dim)">${S.score} PTS · ${esc(nearFact(m))}</div>${extra?`<div class="tag" style="margin-top:8px;color:var(--dia)">${esc(extra)}</div>`:''}
+  <div class="sk" style="font-size:13px;color:var(--dim)">${S.score} PTS · ${esc(nearFact(m))}</div>${extra?`<div class="tag" style="margin-top:8px;color:var(--dia)">${esc(extra)}</div>`:''}${streak?`<div class="tag" style="margin-top:8px;color:#ffb347">🔥 ${streak}-DAY STREAK${streak===1?' · PLAY TOMORROW TO KEEP IT GOING':''}</div>`:''}
   ${S.mode==='frenzy'?`<p class="note">${esc(P_().q)}</p>`:''}
   <div class="pips">${S.picks.slice(0,30).map(k=>`<i style="background:${k.tier<0?'#222':T[k.tier].c}"></i>`).join('')}</div>
   <ul class="list">${rows.join('')||'<li><span>No answers this time.</span><span></span></li>'}</ul>
@@ -303,12 +311,17 @@ function endSolo(){S.phase='end';stopTimer();screen('play');show('panel',false);
 function nearFact(m){let f="still in the garden";FACTS.forEach(([fd,t])=>{if(m>=fd)f="past the "+t.replace(/^(the|bottom of the) /,'').replace(/, about 4 km/,'')});return f}
 async function copy(txt){try{await navigator.clipboard.writeText(txt);$('shr').innerHTML='<p class="note">Copied! Paste it in the group chat.</p>'}catch(e){$('shr').innerHTML=`<textarea readonly>${esc(txt)}</textarea>`;$('shr').querySelector('textarea').select()}}
 
+// ---- keep the screen awake during games (phones) ----
+let wl=null;async function awake(on){try{if(on){if(!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}else if(wl){const w=wl;wl=null;await w.release()}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.phase!=='title')awake(true)});
+function netNote(m){const el=$('net');if(!el)return;el.textContent=m;el.classList.toggle('hide',!m)}
 // ===================== ONLINE (PeerJS, host-authoritative) =====================
 const NET=(()=>{
   let peer=null,host=false,conns={},hostConn=null,st=null,myId='',mode='classic',lastKey='',myPicks=[],rvAt=0,ht=null,qDl=0,code='';
   const PREFIX='digdeep-fam-';
   function loadLib(){return new Promise((res,rej)=>{if(window.Peer)return res();const s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';s.onload=()=>res();s.onerror=()=>rej(new Error('lib'));document.head.appendChild(s)})}
   const name=()=>store.get('dd-name')||'';
+  const cid=()=>{let c=store.get('dd-cid');if(!c){c=Math.random().toString(36).slice(2,12);store.set('dd-cid',c)}return c};
   function menu(msg,prefill){
     sheet(`<div class="tag">PLAY WITH FAMILY</div><h3>DIG TOGETHER</h3>
     <p class="how">One person makes a room and shares the link or 4-letter code. Everyone answers the same prompts at the same time, on their own phone.</p>
@@ -327,47 +340,64 @@ const NET=(()=>{
     code=Array.from({length:4},()=>'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random()*23)]).join('');
     peer=new Peer(PREFIX+code.toLowerCase(),{debug:0});
     peer.on('open',()=>{host=true;myId='host';st={code,mode,ph:'lobby',i:0,ps:[],players:[{id:'host',name:name(),picks:[]}]};start();broadcast()});
-    peer.on('connection',c=>{c.on('data',d=>onGuest(c,d));c.on('close',()=>{delete conns[c.peer];if(st){st.players=st.players.filter(p=>p.id!==c.peer);broadcast()}});c.on('error',()=>{})});
+    peer.on('connection',c=>{c.on('data',d=>onGuest(c,d));c.on('close',()=>{if(conns[c.peer]!==c)return;delete conns[c.peer];if(st){const pl=st.players.find(p=>p.id===c.peer);if(pl){if(st.ph==='lobby')st.players=st.players.filter(p=>p!==pl);else pl.away=Date.now()}broadcast()}});c.on('error',()=>{})});
     peer.on('error',e=>{if(e.type==='unavailable-id'){leave();create()}else if(!host)menu("Couldn't make a room. Check your internet and try again.");else netErr(e)});
     peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}})}
-  async function join(c){if(!await boot())return;leave();code=c;
+  let tries=0,rejoinT=null,leaving=false;
+  function connectHost(c){myId=peer.id;hostConn=peer.connect(PREFIX+c.toLowerCase(),{reliable:true});const hc=hostConn;
+    hc.on('open',()=>{hc.send({t:'hello',name:name(),cid:cid()})});
+    hc.on('data',d=>{if(d&&d.t==='st'){tries=0;netNote('');clearTimeout(joinTo);if(!st)start();onState(d)}});
+    hc.on('close',()=>{if(hc===hostConn&&!leaving)lost()});hc.on('error',()=>{})}
+  let joinTo=null;
+  function lost(){if(S.mode!=='online'||!peer)return;if(tries>=8){netNote('');return sheet(`<div class="tag">ROOM ${esc(code)}</div><h3>LOST THE HOST</h3><p class="how">Couldn't reach the host. They might have closed the game, or their phone went to sleep.</p><div class="btns"><button class="pink" id="rj">TRY AGAIN</button><button class="alt" id="hm">MENU</button></div>`),$('rj').onclick=()=>join(code),$('hm').onclick=titleScreen}
+    tries++;netNote('Reconnecting to the host…');clearTimeout(rejoinT);
+    rejoinT=setTimeout(()=>{try{if(peer.disconnected)peer.reconnect()}catch(e){}setTimeout(()=>{if(peer&&(!hostConn||!hostConn.open))connectHost(code)},600)},2000)}
+  async function join(c){if(!await boot())return;leave();code=c;leaving=false;tries=0;
     peer=new Peer({debug:0});
-    peer.on('open',id=>{myId=id;hostConn=peer.connect(PREFIX+c.toLowerCase(),{reliable:true});
-      const to=setTimeout(()=>{if(!st)menu(`Couldn't find room ${c}. Check the code, or ask the host to keep the game open.`,c)},9000);
-      hostConn.on('open',()=>{hostConn.send({t:'hello',name:name()})});
-      hostConn.on('data',d=>{if(d&&d.t==='st'){clearTimeout(to);if(!st)start();onState(d)}});
-      hostConn.on('close',()=>{if(S.mode==='online')sheet(`<div class="tag">ROOM ${esc(code)}</div><h3>THE HOST LEFT</h3><p class="how">The game ended because the host closed it.</p><div class="btns"><button class="pink" id="hm">MENU</button></div>`),$('hm').onclick=titleScreen})});
-    peer.on('error',e=>{if(e.type==='peer-unavailable')menu(`Couldn't find room ${c}. Check the code and try again.`,c);else netErr(e)})}
+    peer.on('open',()=>{connectHost(c);joinTo=setTimeout(()=>{if(!st)menu(`Couldn't find room ${c}. Check the code, or ask the host to keep the game open.`,c)},9000)});
+    peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+    peer.on('error',e=>{if(e.type==='peer-unavailable'){if(st)lost();else menu(`Couldn't find room ${c}. Check the code and try again.`,c)}else netErr(e)})}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!host&&peer&&S.mode==='online'&&(!hostConn||!hostConn.open)){tries=0;lost()}});
   function netErr(e){if(S.mode==='online'&&st)return;menu("Connection problem ("+(e&&e.type||'error')+"). Try again.")}
-  function start(){S={mode:'online',phase:'lobby',i:0,prompts:[],depth:0,score:0,picks:[]};lastKey='';myPicks=[];screen('play');show('panel',false);show('bar',false);dug=0;
+  function start(){awake(true);S={mode:'online',phase:'lobby',i:0,prompts:[],depth:0,score:0,picks:[]};lastKey='';myPicks=[];screen('play');show('panel',false);show('bar',false);dug=0;
     if(host){clearInterval(ht);ht=setInterval(tick,300)}}
-  function leave(){clearInterval(ht);ht=null;try{peer&&peer.destroy()}catch(e){}peer=null;host=false;conns={};hostConn=null;st=null;myPicks=[]}
+  function leave(){leaving=true;clearTimeout(rejoinT);netNote('');clearInterval(ht);ht=null;try{peer&&peer.destroy()}catch(e){}peer=null;host=false;conns={};hostConn=null;st=null;myPicks=[]}
   // ---- host side ----
   function onGuest(c,d){if(!d||!st)return;
-    if(d.t==='hello'){conns[c.peer]=c;const nm=String(d.name||'Player').slice(0,14);if(!st.players.find(p=>p.id===c.peer))st.players.push({id:c.peer,name:nm,picks:[]});broadcast()}
+    if(d.t==='hello'){conns[c.peer]=c;let nm=String(d.name||'Player').slice(0,14).trim()||'Player';
+      const dc=typeof d.cid==='string'?d.cid.slice(0,16):'';
+      let pl=st.players.find(p=>p.id===c.peer);
+      if(!pl&&dc){const mine=st.players.find(p=>p.cid===dc&&p.id!=='host');if(mine){const oc=conns[mine.id];if(oc&&oc!==c){delete conns[mine.id];try{oc.close()}catch(e){}}mine.id=c.peer;mine.away=0;mine.name=nm;pl=mine}}
+      if(!pl){const same=st.players.find(p=>p.id!=='host'&&n(p.name)===n(nm)&&(p.away||!conns[p.id]||!conns[p.id].open));
+        if(same){if(conns[same.id]&&conns[same.id]!==c)delete conns[same.id];same.id=c.peer;same.away=0;pl=same}
+        else{if(st.players.find(p=>n(p.name)===n(nm)))nm=(nm.slice(0,12)+' 2');st.players.push({id:c.peer,name:nm,picks:[],cid:dc})}}
+      else pl.away=0;
+      broadcast()}
     else if(d.t==='ans'&&st.ph==='q'&&d.i===st.i){const pl=st.players.find(p=>p.id===c.peer);if(pl&&pl.picks[st.i]===undefined){pl.picks[st.i]=valid(d.a,st.ps[st.i]);broadcast()}}}
   function valid(a,pi){if(!Array.isArray(a)||typeof a[0]!=='string')return null;if(a[2]===1)return[a[0].trim().toLowerCase().slice(0,30),1,1];const o=lookup(P[pi],a[0]);return o?[o.name,o.tier]:[a[0].trim().toLowerCase().slice(0,30),1,1]}
   function broadcast(){if(!st)return;const msg={t:'st',id:st.id||0,code:st.code,mode:st.mode,ph:st.ph,i:st.i,ps:st.ps,left:st.ph==='q'?Math.max(0,qDl-Date.now()):0,
-      players:st.players.map(p=>({id:p.id,name:p.name,picks:Array.from({length:p.picks.length},(_,k)=>p.picks[k]===undefined?'-':p.picks[k])}))};
+      players:st.players.map(p=>({id:p.id,name:p.name,away:p.away?1:0,picks:Array.from({length:p.picks.length},(_,k)=>p.picks[k]===undefined?'-':p.picks[k])}))};
     Object.values(conns).forEach(c=>{try{c.open&&c.send(msg)}catch(e){}});onState(msg)}
   function setPh(patch){Object.assign(st,patch);if(patch.ph==='q')qDl=Date.now()+PARTY[st.mode].time*1000;if(patch.ph==='rv')rvAt=Date.now();broadcast()}
   function hostStart(){st.players.forEach(p=>p.picks=[]);setPh({mode,ps:fresh(PARTY[mode].n),i:0,ph:'q',id:Math.random()})}
   function hostNext(){if(st.i<st.ps.length-1)setPh({i:st.i+1,ph:'q'});else setPh({ph:'end'})}
-  function tick(){if(!st)return;if(st.ph==='q'){const all=st.players.every(p=>p.picks[st.i]!==undefined);if(all||Date.now()>qDl+1500){st.players.forEach(p=>{if(p.picks[st.i]===undefined)p.picks[st.i]=null});setPh({ph:'rv'})}}
+  function tick(){if(!st)return;if(st.ph==='q'){const act=st.players.filter(p=>!p.away),all=act.length>0&&act.every(p=>p.picks[st.i]!==undefined);if(all||Date.now()>qDl+1500){st.players.forEach(p=>{if(p.picks[st.i]===undefined)p.picks[st.i]=null});setPh({ph:'rv'})}}
     else if(st.ph==='rv'&&Date.now()>rvAt+25000)hostNext()}
   // ---- everyone ----
-  function decode(m){return m.players.map(p=>({id:p.id,name:String(p.name||'Player').slice(0,14),me:p.id===myId,picks:(Array.isArray(p.picks)?p.picks:[]).map(x=>x==='-'?undefined:x)}))}
+  function decode(m){return m.players.map(p=>({id:p.id,name:String(p.name||'Player').slice(0,14),away:!!p.away,me:p.id===myId,picks:(Array.isArray(p.picks)?p.picks:[]).map(x=>x==='-'?undefined:x)}))}
   function tally(m){const pl=decode(m),md=m.mode;pl.forEach(x=>{x.res=[];x.score=0;x.depth=0});
     for(let i=0;i<(m.ps||[]).length;i++){const cnt={};pl.forEach(x=>{const k=x.picks[i];if(Array.isArray(k))cnt[k[0]]=(cnt[k[0]]||0)+1});
       const visible=m.ph!=='q'||i<m.i;
       pl.forEach(x=>{const k=x.picks[i];if(!Array.isArray(k)){x.res[i]=k===undefined?undefined:null;return}
         const base=Math.max(0,Math.min(4,+k[1]|0));let r;
-        if(md==='hive'){const mt=cnt[k[0]]-1;r={ans:k[0],icon:mt?Math.min(4,mt+1):-1,label:mt?mt+' MATCH'+(mt>1?'ES':''):'NO MATCH',col:mt?'#5de8d6':'#888',pts:mt*40,b:mt*7}}
-        else{const sh=cnt[k[0]]>1,t=sh?Math.max(0,base-1):base;r={ans:k[0],icon:t,label:T[t].n,col:T[t].c,pts:T[t].p,b:T[t].b,shared:sh}}
+        if(md==='hive'){const mt=cnt[k[0]]-1,pop=[30,20,10,5,0][base]|0,pts=pop+mt*50,ic=pts>=100?4:pts>=60?3:pts>=30?2:pts>=15?1:0;
+          r={ans:k[0],icon:ic,label:mt?mt+' MATCH'+(mt>1?'ES':''):(pop>=20?'POPULAR PICK':'NO MATCH'),col:mt?'#5de8d6':pop>=20?'#e08a55':'#888',pts,b:Math.max(1,Math.round(pts/7)),pop,mt,unl:k[2]===1}}
+        else{const sh=cnt[k[0]]>1,t=sh?Math.max(0,base-1):base;r={ans:k[0],icon:t,label:T[t].n,col:T[t].c,pts:T[t].p,b:T[t].b,shared:sh,unl:k[2]===1}}
         x.res[i]=r;if(visible){x.score+=r.pts;x.depth=Math.min(MAXD,x.depth+r.b)}})}
     return pl}
   function myTotals(){if(!st)return{score:0,depth:0};return tally(st).find(x=>x.me)||{score:0,depth:0}}
   function onState(m){if(!host)st=m;const view=m;mode=view.mode;
+    if(!host&&view.ph==='q'&&myPicks[view.i]!==undefined){const me=decode(view).find(x=>x.me);if(me&&me.picks[view.i]===undefined&&hostConn&&hostConn.open)hostConn.send({t:'ans',i:view.i,a:myPicks[view.i]})}
     S.prompts=view.ps||[];S.i=view.i||0;
     others=tally(view).filter(x=>!x.me).map(x=>({name:x.name,depth:x.depth}));
     const key=(view.id||'')+':'+view.ph+':'+view.i+':'+(view.ps||[]).join('.');
@@ -386,10 +416,10 @@ const NET=(()=>{
     if(!o||mode==='hive'){waiting(st);if(host)broadcast();return}
     lineFrom=from;dig(from,Math.min(MAXD,from+T[o.tier].b),o,()=>{show('cap',false);if(S.phase==='fall')waiting(st)});if(host)broadcast()}
   function waiting(v){if(!v)return;S.phase='waiting';show('panel',false);show('bar',false);
-    const pl=decode(v),left=pl.filter(x=>x.picks[v.i]===undefined&&!x.me),mine=myPicks[v.i]!==undefined?myPicks[v.i]:(pl.find(x=>x.me)||{picks:[]}).picks[v.i];
+    const pl=decode(v),left=pl.filter(x=>x.picks[v.i]===undefined&&!x.me&&!x.away),mine=myPicks[v.i]!==undefined?myPicks[v.i]:(pl.find(x=>x.me)||{picks:[]}).picks[v.i];
     sheet(`<div class="tag">PROMPT ${v.i+1} OF ${v.ps.length}</div><h3>${mine?'LOCKED IN':'TIME’S UP'}</h3>
     <p class="how" style="text-align:center">${mine?'You said <b>'+esc(cap1(mine[0]))+'</b>. ':''}${left.length?'Waiting for '+left.map(x=>esc(x.name)).join(', ')+'…':'Everyone’s in!'}</p>`)}
-  function rosterHTML(v){return `<ul class="list">${decode(v).map(x=>`<li class="${x.me?'me':''}"><span>${esc(x.name)}${x.me?' (you)':''}</span><span class="sk" style="font-size:11px;color:var(--dim)">${x.id==='host'?'HOST':'READY'}</span></li>`).join('')}</ul>`}
+  function rosterHTML(v){return `<ul class="list">${decode(v).map(x=>`<li class="${x.me?'me':''}"><span>${esc(x.name)}${x.me?' (you)':''}</span><span class="sk" style="font-size:11px;color:var(--dim)">${x.id==='host'?'HOST':x.away?'RECONNECTING…':'READY'}</span></li>`).join('')}</ul>`}
   function lobby(v){const pl=decode(v),link=location.origin+location.pathname+'#'+v.code;
     sheet(`<div class="tag">ROOM CODE</div><div class="code">${esc(v.code)}</div>
     <p class="how" style="text-align:center">Send this link to the family chat. Keep this screen open while people join.</p>
@@ -407,15 +437,15 @@ const NET=(()=>{
     const rare=p.list.filter(x=>x.tier===4).slice(0,3).map(x=>x.name);
     sheet(`<div class="tag">${PARTY[v.mode].name} · PROMPT ${v.i+1} OF ${v.ps.length}</div><h3>${esc(p.q)}</h3>
     <canvas class="ic sm" id="oc" width="16" height="16"></canvas><h3 style="color:${r?r.col:'#ff6fae'};margin:4px 0">${r?r.label:'NO ANSWER'}</h3>
-    ${r?`<div class="pts"><em>+${r.pts} PTS</em>${r.shared?' · SHARED, dropped a tier':''}</div>`:''}
-    <ul class="list">${rows.map(x=>{const q=x.res[v.i];return `<li class="${x.me?'me':''}"><span>${esc(x.name)}: <b>${q?esc(cap1(q.ans)):'—'}</b>${q&&q.shared?'<span class="sh">SHARED</span>':''}</span><span style="color:${q?q.col:'#888'}">${q?q.label+' +'+q.pts:'no answer'}</span></li>`}).join('')}</ul>
-    ${v.mode==='hive'?'':`<p class="note">Deepest answers: ${rare.map(esc).join(', ')}</p>`}
+    ${r?`<div class="pts"><em>+${r.pts} PTS</em>${r.shared?' · SHARED, dropped a tier':''}${v.mode==='hive'?(r.mt?' · '+r.mt*50+' for matching':'')+(r.pop?' · '+r.pop+' popularity bonus':''):''}</div>`:''}
+    <ul class="list">${rows.map(x=>{const q=x.res[v.i];return `<li class="${x.me?'me':''}"><span>${esc(x.name)}: <b>${q?esc(cap1(q.ans)):'—'}</b>${q&&q.shared?'<span class="sh">SHARED</span>':''}${q&&q.unl?'<span class="sh" style="color:var(--dim)">UNLISTED</span>':''}</span><span style="color:${q?q.col:'#888'}">${q?q.label+' +'+q.pts:'no answer'}</span></li>`}).join('')}</ul>
+    ${v.mode==='hive'?`<p class="note">Most popular answers: ${p.list.filter(x=>x.tier===0).slice(0,4).map(x=>esc(x.name)).join(', ')}</p>`:`<p class="note">Deepest answers: ${rare.map(esc).join(', ')}</p>`}
     <div class="btns">${host?`<button class="pink" id="nx">${v.i<v.ps.length-1?'NEXT PROMPT ▼':'SEE RESULTS'}</button>`:'<span class="note">Next prompt coming up…</span>'}<button class="alt" id="lv">LEAVE</button></div>`);
     drawIcon($('oc'),r?r.icon:-1);if(!soft&&r)snd('tier',Math.max(0,r.icon));
     if(host)$('nx').onclick=hostNext;$('lv').onclick=titleScreen}
   function end(v){S.phase='end';screen('play');show('panel',false);show('bar',false);lineFrom=null;
     const pl=tally(v).sort((a,b)=>b.score-a.score||b.depth-a.depth),w=pl[0],mine=pl.find(x=>x.me);if(mine)dug=mine.depth;S.i=v.ps.length-1;hud(mine?mine.score:0);
-    const ic=q=>q?(v.mode==='hive'?(q.pts?'🟩':'⬛'):EMO[q.icon]):'⬛';
+    const ic=q=>q?(v.mode==='hive'?(q.mt?'🟩':q.pop?'🟨':'⬛'):EMO[q.icon]):'⬛';
     const share=`⛏ Dig Deep · ${PARTY[v.mode].name.toLowerCase()} · room ${v.code}\n`+pl.map((x,k)=>`${['🥇','🥈','🥉'][k]||(k+1)+'.'} ${x.name} ${x.score} pts ${x.res.map(ic).join('')}`).join('\n')+`\n${location.href.split('#')[0]}`;
     sheet(`<div class="tag">${PARTY[v.mode].name} · GAME OVER</div><h3>${w?esc(w.name.toUpperCase())+' WINS!':'GAME OVER'}</h3>${w?`<div class="yy">${w.score} PTS</div><div class="sk" style="font-size:12px">${fm(M(w.depth))} DOWN</div>`:''}
     <ul class="list">${pl.map((x,k)=>`<li class="${x.me?'me':''}"><span>${k+1}. ${esc(x.name)} <span style="color:var(--dim)">${x.res.map(ic).join('')}</span></span><span>${x.score} pts</span></li>`).join('')}</ul>
@@ -438,7 +468,7 @@ const LB=(()=>{
   function status(box,msg){if(box)box.innerHTML=`<p class="note">${msg}</p>`}
   // daily: called once when today's dig finishes
   function submitDaily(box){if(!on()||!box)return;
-    const go=nm=>{status(box,'Posting…');put('daily/'+today()+'/'+key(nm),{name:nm,m:M(S.depth),score:S.score,grid:S.picks.map(k=>k.tier<0?'⬛':EMO[k.tier]).join(''),t:Date.now()})
+    const go=nm=>{status(box,'Posting…');put('daily/'+today()+'/'+key(nm),{name:nm,m:M(S.depth),score:S.score,streak:streakNow(),grid:S.picks.map(k=>k.tier<0?'⬛':EMO[k.tier]).join(''),t:Date.now()})
       .then(()=>{store.set('dd-posted-'+today(),1);box.innerHTML=`<p class="note">Posted to the family leaderboard as <b>${esc(nm)}</b>. <button class="alt" id="lbv">SEE IT</button></p>`;$('lbv').onclick=()=>view('today')})
       .catch(()=>status(box,"Couldn't reach the leaderboard. Check your internet."))};
     const nm=store.get('dd-name');nm?go(nm):askName(box,go)}
@@ -456,7 +486,7 @@ const LB=(()=>{
       <p class="how">Your own bests on this device:<br>Survival: <b>${fm(store.get('dd-best-survival')||0)}</b><br>Frenzy: <b>${fm(store.get('dd-best-frenzy')||0)}</b></p>`);return}
     shell('<p class="note">Loading…</p>');
     try{let rows=[],fmt;
-      if(tab==='today'){const d=await get('daily/'+today())||{};rows=Object.values(d).map(r=>({name:r.name,v:+r.score||0,sub:fm(+r.m||0)+' '+String(r.grid||'').slice(0,40)}));fmt=r=>r.v+' pts'}
+      if(tab==='today'){const d=await get('daily/'+today())||{};rows=Object.values(d).map(r=>({name:r.name,v:+r.score||0,sub:fm(+r.m||0)+' '+String(r.grid||'').slice(0,40)+((+r.streak||0)>1?' 🔥'+(+r.streak|0):'')}));fmt=r=>r.v+' pts'}
       else if(tab==='week'){const days=[];for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);days.push(dateStr(d))}
         const all=await Promise.all(days.map(d=>get('daily/'+d).catch(()=>null)));const agg={};
         all.forEach(day=>{if(day)Object.entries(day).forEach(([k,r])=>{agg[k]=agg[k]||{name:r.name,v:0,n:0};agg[k].v+=+r.score||0;agg[k].n++})});
@@ -479,7 +509,7 @@ $('b-how').onclick=()=>{sheet(`<h3>HOW TO PLAY</h3><div class="how"><p>You get a
 <p>Spelling doesn't have to be perfect. If your answer isn't on our list, tap <b>DIG</b> again to use it anyway. It counts as clay.</p>
 <p>Obvious answers are <b style="color:#b07a4a">TOPSOIL</b> and barely dig. Rarer ones hit <b style="color:#e08a55">CLAY</b>, <b style="color:#d4c2cc">GRANITE</b>, <b style="color:#b48cff">GEODE</b> or <b>GEMSTONE</b> and drill way down. A perfect daily dig reaches 12,262 m, the deepest hole ever dug.</p>
 <h4>SOLO</h4><p><b>Daily Dig:</b> 7 prompts, the same for everyone today. Share your score in the chat.<br><b>Survival:</b> keep going as long as you can. One topsoil answer or a timeout and your drill snaps.<br><b>Frenzy:</b> one prompt, 45 seconds, type as many answers as you can.<br><b>Unlimited:</b> 7 random prompts, as often as you like.</p>
-<h4>WITH FAMILY</h4><p>Make a room, send the link, and everyone plays on their own phone.<br><b>Classic:</b> rarest answers win. Same answer as someone? You both drop a tier.<br><b>Hive Mind:</b> the opposite. Score for every person who said the same as you.<br><b>Blitz:</b> 10 prompts, 12 seconds each.</p></div><div class="btns"><button class="pink" id="ok">GOT IT</button></div>`);$('ok').onclick=()=>show('sheet',false)};
+<h4>WITH FAMILY</h4><p>Make a room, send the link, and everyone plays on their own phone.<br><b>Classic:</b> rarest answers win. Same answer as someone? You both drop a tier.<br><b>Hive Mind:</b> the opposite. Say what everyone else will say. +50 for each person who matches you, plus a bonus for popular answers.<br><b>Blitz:</b> 10 prompts, 12 seconds each.</p></div><div class="btns"><button class="pink" id="ok">GOT IT</button></div>`);$('ok').onclick=()=>show('sheet',false)};
 
 // ===================== WORLD RENDERING =====================
 const cv=$('w'),ctx=cv.getContext('2d');let W=0,H=0,bs=32,parts=[];
@@ -513,11 +543,13 @@ function drawIcon(cnv,tier){const c=cnv.getContext('2d');c.imageSmoothingEnabled
 function resize(){const dpr=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false;bs=Math.max(26,Math.min(44,Math.round(Math.min(W,H)/17)))}
 addEventListener('resize',resize);resize();
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let lastDraw=0;
 function frame(now){
   if(fall){const k=Math.min(1,(now-fall.t0)/fall.dur),e=1-(1-k)**3;dug=fall.from+(fall.to-fall.from)*e;
     if(Math.floor(dug)>fall.last){fall.last=Math.floor(dug);snd('dig');burst()}
     if(k>=1){dug=fall.to;const done=fall.done;fall=null;setTimeout(done,350)}}
   const target=S.phase==='title'?-4:dug;cam+=still?(target-cam):(target-cam)*(fall?.25:.08);
+  if(!fall&&!parts.length&&Math.abs(target-cam)<.02&&now-lastDraw<66){requestAnimationFrame(frame);return}lastDraw=now;
   const ay=H*(S.phase==='title'?.5:.64),rowY=d=>ay+(d-cam)*bs;
   const c0=Math.floor(W/2/bs),ox=W/2-bs/2-c0*bs,cols=Math.ceil(W/bs)+2;
   // sky, sun, clouds, hills
